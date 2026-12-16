@@ -92,10 +92,10 @@
     width: 100%; height: 100%; display: block; pointer-events: none;
   }
   .item {
-    position: absolute; border-radius: 5px; border: 2px solid rgba(0,0,0,0.45);
+    position: absolute; border-radius: 5px; border: 1.5px solid rgba(15,23,42,0.7);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     text-align: center; cursor: grab; touch-action: none;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.16); padding: 2px; overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18); padding: 1px; overflow: hidden;
   }
   .item:active { cursor: grabbing; }
   .item.sel {
@@ -104,13 +104,16 @@
     z-index: 20;
   }
   .item .nm {
-    font-size: 11px; font-weight: 800; color: #111; line-height: 1.15;
-    text-shadow: 0 0 3px rgba(255,255,255,0.85);
-    word-break: keep-all;
+    font-weight: 800; color: #0f172a; line-height: 1.05;
+    text-shadow: -1px -1px 0 rgba(255,255,255,0.92), 1px -1px 0 rgba(255,255,255,0.92),
+                 -1px 1px 0 rgba(255,255,255,0.92), 1px 1px 0 rgba(255,255,255,0.92);
+    word-break: keep-all; max-width: 100%;
   }
   .item .sz {
-    font-size: 10px; font-weight: 700; color: #1f2937; line-height: 1.1;
-    text-shadow: 0 0 3px rgba(255,255,255,0.85);
+    font-weight: 700; color: #1e293b; line-height: 1.05; margin-top: 1px;
+    text-shadow: -1px -1px 0 rgba(255,255,255,0.92), 1px -1px 0 rgba(255,255,255,0.92),
+                 -1px 1px 0 rgba(255,255,255,0.92), 1px 1px 0 rgba(255,255,255,0.92);
+    white-space: nowrap;
   }
   .list {
     display: flex; flex-wrap: wrap; gap: 6px;
@@ -168,6 +171,7 @@
   <div class="selbar" id="selbar">
     <div class="selinfo" id="selinfo">선택된 가구</div>
     <div class="selbtns">
+      <div class="colors" id="selColors" style="margin-left:0;margin-right:4px;"></div>
       <button class="btn-ghost" id="btnRot">↻ 90° 회전</button>
       <button class="btn-ghost" id="btnUp">↑</button>
       <button class="btn-ghost" id="btnDn">↓</button>
@@ -262,17 +266,30 @@
     const k = pxPerCm();
     stage.querySelectorAll('.item').forEach(el => el.remove());
     items.forEach(it => {
+      const wPx = Math.max(20, it.w * k);
+      const hPx = Math.max(20, it.h * k);
+      const minSide = Math.min(wPx, hPx);
+      const nmFs = Math.max(6.5, Math.min(12, minSide * 0.28));
+      const szFs = Math.max(6, Math.min(10, minSide * 0.22));
       const el = document.createElement('div');
       el.className = 'item' + (it.id === selId ? ' sel' : '');
       el.style.left = (it.x * k) + 'px';
       el.style.top = (it.y * k) + 'px';
-      el.style.width = Math.max(18, it.w * k) + 'px';
-      el.style.height = Math.max(18, it.h * k) + 'px';
+      el.style.width = wPx + 'px';
+      el.style.height = hPx + 'px';
       el.style.background = it.color || COLORS[0];
       el.dataset.id = it.id;
       el.innerHTML = '<div class="nm"></div><div class="sz"></div>';
-      el.querySelector('.nm').textContent = it.name;
-      el.querySelector('.sz').textContent = it.w + '×' + it.h;
+      const nmEl = el.querySelector('.nm');
+      const szEl = el.querySelector('.sz');
+      nmEl.textContent = it.name;
+      nmEl.style.fontSize = nmFs.toFixed(1) + 'px';
+      if (hPx < 24 || minSide < 22) {
+        szEl.style.display = 'none';
+      } else {
+        szEl.textContent = it.w + '×' + it.h;
+        szEl.style.fontSize = szFs.toFixed(1) + 'px';
+      }
       attachDrag(el, it);
       stage.appendChild(el);
     });
@@ -281,6 +298,15 @@
     if (sel) {
       selbar.classList.add('show');
       selinfo.textContent = sel.name + ' (' + sel.w + ' × ' + sel.h + ' cm)';
+      const sc = document.getElementById('selColors');
+      sc.innerHTML = '';
+      COLORS.forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'cdot' + (c === (sel.color || COLORS[0]) ? ' on' : '');
+        b.style.background = c;
+        b.onclick = () => { sel.color = c; save(); render(); };
+        sc.appendChild(b);
+      });
     } else {
       selbar.classList.remove('show');
     }
