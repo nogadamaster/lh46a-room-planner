@@ -274,9 +274,11 @@
     items.forEach(it => {
       const wPx = Math.max(20, it.w * k);
       const hPx = Math.max(20, it.h * k);
-      const minSide = Math.min(wPx, hPx);
-      const nmFs = Math.max(6.5, Math.min(12, minSide * 0.28));
-      const szFs = Math.max(6, Math.min(10, minSide * 0.22));
+      const isTall = hPx > wPx * 1.25;
+      const longSide = Math.max(wPx, hPx);
+      const shortSide = Math.min(wPx, hPx);
+      const nmFs = Math.max(7, Math.min(12.5, shortSide * 0.34, longSide * 0.16));
+      const szFs = Math.max(6, Math.min(10, shortSide * 0.24));
       const el = document.createElement('div');
       el.className = 'item' + (it.id === selId ? ' sel' : '');
       el.style.left = (it.x * k) + 'px';
@@ -285,17 +287,33 @@
       el.style.height = hPx + 'px';
       el.style.background = it.color || COLORS[0];
       el.dataset.id = it.id;
-      el.innerHTML = '<div class="nm"></div><div class="sz"></div>';
-      const nmEl = el.querySelector('.nm');
-      const szEl = el.querySelector('.sz');
+      const inner = document.createElement('div');
+      inner.style.display = 'flex';
+      inner.style.flexDirection = 'column';
+      inner.style.alignItems = 'center';
+      inner.style.justifyContent = 'center';
+      inner.style.pointerEvents = 'none';
+      if (isTall) {
+        inner.style.width = Math.max(18, hPx - 4) + 'px';
+        inner.style.transform = 'rotate(-90deg)';
+      } else {
+        inner.style.width = Math.max(18, wPx - 4) + 'px';
+      }
+      inner.innerHTML = '<div class="nm"></div><div class="sz"></div>';
+      const nmEl = inner.querySelector('.nm');
+      const szEl = inner.querySelector('.sz');
       nmEl.textContent = it.name;
       nmEl.style.fontSize = nmFs.toFixed(1) + 'px';
-      if (hPx < 24 || minSide < 22) {
+      nmEl.style.whiteSpace = 'nowrap';
+      nmEl.style.overflow = 'hidden';
+      nmEl.style.textOverflow = 'ellipsis';
+      if (shortSide < 22) {
         szEl.style.display = 'none';
       } else {
         szEl.textContent = it.w + '×' + it.h;
         szEl.style.fontSize = szFs.toFixed(1) + 'px';
       }
+      el.appendChild(inner);
       attachDrag(el, it);
       stage.appendChild(el);
     });
