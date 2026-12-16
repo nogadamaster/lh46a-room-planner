@@ -2,7 +2,7 @@
 <html lang="ko" data-wide>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LH 20단지 46A 가구 배치 플래너</title>
 <style>
   :root {
@@ -135,9 +135,12 @@
     </div>
     <div class="zoom-row">
       <button class="zbtn on" data-z="all">전체</button>
-      <button class="zbtn" data-z="room1">침실1 확대</button>
-      <button class="zbtn" data-z="room2">침실2 확대</button>
+      <button class="zbtn" data-z="room1">침실1</button>
+      <button class="zbtn" data-z="room2">침실2</button>
       <button class="zbtn" data-z="living">거실·주방</button>
+      <button class="zbtn" id="btnZoomOut" title="축소">－</button>
+      <span id="zoomPct" style="font-size:12px;font-weight:700;align-self:center;min-width:38px;text-align:center;">100%</span>
+      <button class="zbtn" id="btnZoomIn" title="확대">＋</button>
     </div>
   </div>
 
@@ -169,7 +172,10 @@
   </div>
 
   <div class="selbar" id="selbar">
-    <div class="selinfo" id="selinfo">선택된 가구</div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <input type="text" id="selName" style="width:120px;height:30px;font-size:13px;font-weight:700;padding:0 8px;border-radius:8px;" placeholder="가구 이름">
+      <div class="selinfo" id="selinfo" style="font-size:12px;">선택된 가구</div>
+    </div>
     <div class="selbtns">
       <div class="colors" id="selColors" style="margin-left:0;margin-right:4px;"></div>
       <button class="btn-ghost" id="btnRot">↻ 90° 회전</button>
@@ -297,7 +303,9 @@
     const sel = items.find(x => x.id === selId);
     if (sel) {
       selbar.classList.add('show');
-      selinfo.textContent = sel.name + ' (' + sel.w + ' × ' + sel.h + ' cm)';
+      const sn = document.getElementById('selName');
+      if (document.activeElement !== sn) sn.value = sel.name;
+      selinfo.textContent = '(' + sel.w + ' × ' + sel.h + ' cm)';
       const sc = document.getElementById('selColors');
       sc.innerHTML = '';
       COLORS.forEach(c => {
@@ -343,7 +351,9 @@
       const sel = items.find(x => x.id === selId);
       if (sel) {
         selbar.classList.add('show');
-        selinfo.textContent = sel.name + ' (' + sel.w + ' × ' + sel.h + ' cm)';
+        const sn = document.getElementById('selName');
+        if (document.activeElement !== sn) sn.value = sel.name;
+        selinfo.textContent = '(' + sel.w + ' × ' + sel.h + ' cm)';
       }
     });
     el.addEventListener('pointermove', e => {
@@ -432,40 +442,59 @@
     items = []; selId = null; save(); render();
   };
 
-  document.querySelectorAll('.zbtn').forEach(btn => {
+  let zoomScale = 100;
+  function setZoom(pct, focusXFrac, focusYFrac) {
+    const oldW = stage.scrollWidth || viewport.clientWidth;
+    const oldH = stage.scrollHeight || viewport.clientHeight;
+    const cxFrac = focusXFrac !== undefined ? focusXFrac : (viewport.scrollLeft + viewport.clientWidth / 2) / oldW;
+    const cyFrac = focusYFrac !== undefined ? focusYFrac : (viewport.scrollTop + viewport.clientHeight / 2) / oldH;
+
+    zoomScale = Math.max(100, Math.min(400, pct));
+    stage.style.width = zoomScale + '%';
+    document.getElementById('zoomPct').textContent = zoomScale + '%';
+    render();
+
+    if (focusXFrac === 0 && focusYFrac === 0) {
+      viewport.scrollTo({ left: 0, top: 0 });
+    } else {
+      const newW = stage.scrollWidth;
+      const newH = stage.scrollHeight;
+      viewport.scrollLeft = Math.max(0, cxFrac * newW - viewport.clientWidth / 2);
+      viewport.scrollTop = Math.max(0, cyFrac * newH - viewport.clientHeight / 2);
+    }
+  }
+
+  document.getElementById('selName').addEventListener('input', e => {
+    const sel = items.find(x => x.id === selId);
+    if (!sel) return;
+    sel.name = e.target.value || '가구';
+    save();
+    const box = stage.querySelector('.item[data-id="' + selId + '"] .nm');
+    if (box) box.textContent = sel.name;
+    const chips = itemList.querySelectorAll('.litem');
+    items.forEach((it, i) => {
+      if (it.id === selId && chips[i]) chips[i].querySelector('span:last-child').textContent = it.name + ' (' + it.w + '×' + it.h + ')';
+    });
+  });
+
+  document.getElementById('btnZoomIn').onclick = () => {
+    document.querySelectorAll('.zbtn[data-z]').forEach(b => b.classList.remove('on'));
+    setZoom(zoomScale + 40);
+  };
+  document.getElementById('btnZoomOut').onclick = () => {
+    document.querySelectorAll('.zbtn[data-z]').forEach(b => b.classList.remove('on'));
+    setZoom(zoomScale - 40);
+  };
+
+  document.querySelectorAll('.zbtn[data-z]').forEach(btn => {
     btn.onclick = () => {
-      document.querySelectorAll('.zbtn').forEach(b => b.classList.remove('on'));
+      document.querySelectorAll('.zbtn[data-z]').forEach(b => b.classList.remove('on'));
       btn.classList.add('on');
       const z = btn.dataset.z;
-      if (z === 'all') {
-        stage.style.width = '100%';
-        render();
-        viewport.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
-      } else if (z === 'room1') {
-        stage.style.width = '185%';
-        render();
-        viewport.scrollTo({
-          left: stage.scrollWidth * 0.42,
-          top: stage.scrollHeight * 0.52,
-          behavior: 'smooth'
-        });
-      } else if (z === 'room2') {
-        stage.style.width = '185%';
-        render();
-        viewport.scrollTo({
-          left: stage.scrollWidth * 0.42,
-          top: stage.scrollHeight * 0.16,
-          behavior: 'smooth'
-        });
-      } else if (z === 'living') {
-        stage.style.width = '175%';
-        render();
-        viewport.scrollTo({
-          left: 0,
-          top: stage.scrollHeight * 0.30,
-          behavior: 'smooth'
-        });
-      }
+      if (z === 'all') setZoom(100, 0, 0);
+      else if (z === 'room1') setZoom(200, 0.68, 0.66);
+      else if (z === 'room2') setZoom(200, 0.68, 0.28);
+      else if (z === 'living') setZoom(185, 0.25, 0.50);
     };
   });
 
