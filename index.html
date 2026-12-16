@@ -172,9 +172,13 @@
   </div>
 
   <div class="selbar" id="selbar">
-    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-      <input type="text" id="selName" style="width:120px;height:30px;font-size:13px;font-weight:700;padding:0 8px;border-radius:8px;" placeholder="가구 이름">
-      <div class="selinfo" id="selinfo" style="font-size:12px;">선택된 가구</div>
+    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+      <input type="text" id="selName" style="width:112px;height:30px;font-size:13px;font-weight:700;padding:0 8px;border-radius:8px;" placeholder="가구 이름">
+      <input type="number" id="selW" min="10" max="600" style="width:62px;height:30px;font-size:13px;font-weight:700;padding:0 6px;border-radius:8px;" title="가로 cm">
+      <span style="font-size:12px;font-weight:700;color:#1e3a8a;">×</span>
+      <input type="number" id="selH" min="10" max="600" style="width:62px;height:30px;font-size:13px;font-weight:700;padding:0 6px;border-radius:8px;" title="세로 cm">
+      <span style="font-size:11px;font-weight:600;color:#1e3a8a;">cm</span>
+      <div class="selinfo" id="selinfo" style="display:none;"></div>
     </div>
     <div class="selbtns">
       <div class="colors" id="selColors" style="margin-left:0;margin-right:4px;"></div>
@@ -322,8 +326,11 @@
     if (sel) {
       selbar.classList.add('show');
       const sn = document.getElementById('selName');
+      const sw = document.getElementById('selW');
+      const sh = document.getElementById('selH');
       if (document.activeElement !== sn) sn.value = sel.name;
-      selinfo.textContent = '(' + sel.w + ' × ' + sel.h + ' cm)';
+      if (document.activeElement !== sw) sw.value = sel.w;
+      if (document.activeElement !== sh) sh.value = sel.h;
       const sc = document.getElementById('selColors');
       sc.innerHTML = '';
       COLORS.forEach(c => {
@@ -370,8 +377,11 @@
       if (sel) {
         selbar.classList.add('show');
         const sn = document.getElementById('selName');
+        const sw = document.getElementById('selW');
+        const sh = document.getElementById('selH');
         if (document.activeElement !== sn) sn.value = sel.name;
-        selinfo.textContent = '(' + sel.w + ' × ' + sel.h + ' cm)';
+        if (document.activeElement !== sw) sw.value = sel.w;
+        if (document.activeElement !== sh) sh.value = sel.h;
       }
     });
     el.addEventListener('pointermove', e => {
@@ -481,6 +491,25 @@
       viewport.scrollTop = Math.max(0, cyFrac * newH - viewport.clientHeight / 2);
     }
   }
+
+  function applySelSize() {
+    const sel = items.find(x => x.id === selId);
+    if (!sel) return;
+    const nw = parseInt(document.getElementById('selW').value, 10);
+    const nh = parseInt(document.getElementById('selH').value, 10);
+    if (nw >= 10 && nw <= 600) {
+      sel.w = nw;
+      sel.x = Math.min(sel.x, PLAN_W_CM - sel.w);
+    }
+    if (nh >= 10 && nh <= 600) {
+      sel.h = nh;
+      sel.y = Math.min(sel.y, PLAN_H_CM - sel.h);
+    }
+    save();
+    render();
+  }
+  document.getElementById('selW').addEventListener('input', applySelSize);
+  document.getElementById('selH').addEventListener('input', applySelSize);
 
   document.getElementById('selName').addEventListener('input', e => {
     const sel = items.find(x => x.id === selId);
