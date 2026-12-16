@@ -214,8 +214,9 @@
     </div>
   </div>
 
+    <div class="dim-warn" id="dimWarn" style="display:none">⚠️ 도면 기반 참고 치수입니다. 시공·마감 오차로 실제와 몇 cm 다를 수 있으니 가구 구매 전 실측을 권장합니다.</div>
   <div class="viewport" id="viewport">
-    <div class="stage" id="stage">
+<div class="stage" id="stage">
       <div class="dim-layer" id="dimLayer"></div>
       <div class="guide-v" id="guideV"></div>
       <div class="guide-h" id="guideH"></div>
@@ -358,6 +359,7 @@
   function renderDims() {
     const dl = document.getElementById('dimLayer');
     dl.classList.toggle('show', showDims);
+    const dw = document.getElementById('dimWarn'); if (dw) dw.style.display = showDims ? 'block' : 'none';
     if (!showDims) return;
     const p = curPlan();
     const k = pxPerCm();
